@@ -39,9 +39,8 @@ const drinksCount = document.getElementById("drinksCount");
 const resourceBars = document.getElementById("resourceBars");
 const ordersList = document.getElementById("ordersList");
 
-function setOled(status, msg) {
+function setOled(status) {
   oledStatus.textContent = `STATUS // ${status}`;
-  oledMessage.textContent = msg;
 }
 
 function getCredit() {
