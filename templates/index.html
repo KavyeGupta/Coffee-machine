@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BrewLab — Coffee Vending Machine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='styles.css') }}"
+    />
+  </head>
+  <body>
+    <div class="vending-shell">
+      <!-- Top Header -->
+      <header class="machine-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">☕</div>
+          <div>
+            <h1>BrewLab Vending Machine</h1>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="refillBtn" class="pill-btn btn-soft" type="button">
+            🔄 Refill
+          </button>
+          <button id="powerBtn" class="pill-btn btn-power is-on" type="button">
+            🟢 ON
+          </button>
+          <button id="resetBtn" class="pill-btn btn-soft" type="button">
+            🧹 Reset
+          </button>
+        </div>
+      </header>
+
+      <!-- OLED Screen -->
+      <div class="oled-display" role="status" aria-live="polite">
+        <div>
+          <div class="oled-label" id="oledStatus">STATUS // READY</div>
+          <div class="oled-text" id="oledMessage">
+            Pick a drink code (A1–A3), insert coins, and vend!
+          </div>
+        </div>
+        <div class="oled-credit">
+          <div class="oled-label">CREDIT</div>
+          <div class="oled-text" id="creditValue">$0.00</div>
+        </div>
+      </div>
+
+      <!-- Main Body -->
+      <main class="machine-grid" id="machineGrid">
+        <!-- Left: Drink Selection + Payment -->
+        <section class="panel">
+          <h2 class="section-title">1. Select Beverage</h2>
+          <div class="drink-grid" id="drinkGrid"></div>
+
+          <div class="sugar-row">
+            <span class="sugar-label">Sugar Level:</span>
+            <div class="sugar-pills" id="sugarPills">
+              <button
+                type="button"
+                class="pill-btn btn-chip is-active"
+                data-sugar="No Sugar"
+              >
+                No Sugar
+              </button>
+              <button
+                type="button"
+                class="pill-btn btn-chip"
+                data-sugar="1 Cube 🍬"
+              >
+                1 Cube 🍬
+              </button>
+              <button
+                type="button"
+                class="pill-btn btn-chip"
+                data-sugar="2 Cubes 🍬🍬"
+              >
+                2 Cubes 🍬🍬
+              </button>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <h2 class="section-title" id="paymentTitle">
+            2. Coin &amp; Cash Slot
+          </h2>
+          <div class="coin-row">
+            <button type="button" class="pill-btn btn-coin" data-add="0.25">
+              🪙 25¢
+            </button>
+            <button type="button" class="pill-btn btn-coin" data-add="0.50">
+              🪙 50¢
+            </button>
+            <button type="button" class="pill-btn btn-coin" data-add="1.00">
+              💵 $1
+            </button>
+            <button type="button" class="pill-btn btn-coin" data-add="2.00">
+              💵 $2
+            </button>
+            <button type="button" class="pill-btn btn-coin" data-add="5.00">
+              💵 $5
+            </button>
+            <button type="button" class="pill-btn btn-soft" id="returnBtn">
+              ↩️ Return
+            </button>
+          </div>
+
+          <div class="input-row">
+            <span class="currency">$</span>
+            <input
+              id="moneyInput"
+              type="number"
+              step="0.05"
+              min="0"
+              value="0.00"
+              aria-label="Custom dollar amount"
+            />
+          </div>
+
+          <p class="payment-hint" id="paymentHint">
+            Select a drink and insert coins.
+          </p>
+
+          <button
+            id="vendBtn"
+            class="pill-btn btn-primary btn-vend"
+            type="button"
+          >
+            ☕ Vend My Coffee!
+          </button>
+        </section>
+
+        <!-- Right: Dispenser Window + Report -->
+        <section class="panel">
+          <div class="brew-stage" id="brewStage">
+            <div class="spout-head"></div>
+            <div class="coffee-stream" id="coffeeStream"></div>
+
+            <div class="cup-wrap">
+              <div class="steam-row">
+                <span class="steam"></span>
+                <span class="steam"></span>
+                <span class="steam"></span>
+              </div>
+              <div class="cup">
+                <div class="cup-fill" id="cupFill">
+                  <div class="cup-crema"></div>
+                </div>
+                <span class="cup-tag" id="cupTag"></span>
+              </div>
+              <div class="saucer"></div>
+            </div>
+          </div>
+
+          <div class="change-tray" id="changeTray" hidden></div>
+
+          <button
+            id="takeCupBtn"
+            class="pill-btn btn-soft btn-full"
+            type="button"
+            hidden
+          >
+            🖐️ Take Your Coffee
+          </button>
+
+          <div class="tabs">
+            <button
+              class="pill-btn btn-tab is-active"
+              data-tab="reportTab"
+              type="button"
+            >
+              📊 Resource Report
+            </button>
+            <button class="pill-btn btn-tab" data-tab="ordersTab" type="button">
+              🧾 Order History
+            </button>
+          </div>
+
+          <div id="reportTab" class="tab-panel">
+            <div class="metrics-row">
+              <div class="metric-card">
+                <span class="metric-label">Money Earned</span>
+                <strong class="metric-value" id="moneyEarned">$0.00</strong>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Drinks Vended</span>
+                <strong class="metric-value" id="drinksCount">0</strong>
+              </div>
+            </div>
+            <div id="resourceBars" class="resource-bars"></div>
+          </div>
+
+          <div id="ordersTab" class="tab-panel" hidden>
+            <ul id="ordersList" class="orders-list"></ul>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>
