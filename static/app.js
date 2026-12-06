@@ -9,7 +9,7 @@ const RESOURCE_UNIT = { water: "ml", milk: "ml", coffee: "g" };
 
 let menuData = {};
 let resourcesData = {};
-let selectedDrink = "espresso";
+let selectedDrink = null;
 let selectedSugar = "No Sugar";
 let isMachineOn = true;
 let isBrewing = false;
@@ -39,8 +39,11 @@ const drinksCount = document.getElementById("drinksCount");
 const resourceBars = document.getElementById("resourceBars");
 const ordersList = document.getElementById("ordersList");
 
-function setOled(status) {
+function setOled(status, msg) {
   oledStatus.textContent = `STATUS // ${status}`;
+  if (msg !== undefined) {
+    oledMessage.textContent = msg;
+  }
 }
 
 function getCredit() {
@@ -51,8 +54,13 @@ function updateCreditDisplay() {
   const credit = getCredit();
   creditValue.textContent = `$${credit.toFixed(2)}`;
 
-  const drink = menuData[selectedDrink];
-  if (!drink) return;
+  const drink = selectedDrink ? menuData[selectedDrink] : null;
+  if (!drink) {
+    paymentHint.textContent = "Select a drink (A1–A3) to begin.";
+    vendBtn.disabled = true;
+    return;
+  }
+  vendBtn.disabled = isBrewing;
   const diff = credit - drink.cost;
   if (credit === 0) {
     paymentHint.textContent = `Insert $${drink.cost.toFixed(2)} to brew ${selectedDrink}.`;
@@ -67,7 +75,12 @@ function updateCreditDisplay() {
 
 function renderMenu() {
   drinkGrid.innerHTML = "";
-  for (const [name, info] of Object.entries(menuData)) {
+  const sortedMenu = Object.entries(menuData).sort(([a], [b]) => {
+    const codeA = DRINK_META[a]?.code || "ZZ";
+    const codeB = DRINK_META[b]?.code || "ZZ";
+    return codeA.localeCompare(codeB);
+  });
+  for (const [name, info] of sortedMenu) {
     const meta = DRINK_META[name] || { code: "A?", icon: "☕", note: "" };
     const missing = Object.entries(info.ingredients)
       .filter(([item, amt]) => (resourcesData[item] || 0) < amt)
@@ -204,6 +217,10 @@ returnBtn.addEventListener("click", () => {
 // Vend Coffee
 vendBtn.addEventListener("click", async () => {
   if (!isMachineOn || isBrewing) return;
+  if (!selectedDrink) {
+    setOled("SELECT DRINK", "Please pick a beverage (A1–A3) first!");
+    return;
+  }
   isBrewing = true;
   vendBtn.disabled = true;
   changeTray.hidden = true;
@@ -294,6 +311,8 @@ resetBtn.addEventListener("click", async () => {
   const data = await res.json();
   resourcesData = data.resources;
   isMachineOn = data.machine_on;
+  selectedDrink = null;
+  paymentTitle.textContent = "2. Coin & Cash Slot";
   moneyInput.value = "0.00";
   brewStage.classList.remove("is-ready", "is-brewing");
   cupTag.textContent = "";
